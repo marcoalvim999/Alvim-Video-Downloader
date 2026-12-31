@@ -16,27 +16,9 @@ document.querySelectorAll('[data-install]').forEach(button=>button.addEventListe
   document.querySelectorAll('[data-install-panel]').forEach(panel=>panel.hidden=panel.dataset.installPanel!==button.dataset.install);
 }));
 
-// Resolve real assets from the public GitHub release, never fabricate a file URL.
-(async function resolveDownloads(){
- try{
-  const response=await fetch('https://api.github.com/repos/marcoalvim999/Alvim-Video-Downloader/releases/tags/v1.2.4',{headers:{Accept:'application/vnd.github+json'}});
-  if(!response.ok)return;
-  const release=await response.json();
-  if(!Array.isArray(release.assets))return;
-  const assets=release.assets.filter(a=>typeof a.name==='string'&&typeof a.browser_download_url==='string'&&a.browser_download_url.startsWith('https://github.com/marcoalvim999/Alvim-Video-Downloader/releases/download/'));
-  const specs={
-   windows:{match:a=>/\.exe$/i.test(a.name)&&!/uninstall|controle/i.test(a.name),label:'Baixar para Windows ↓'},
-   intel:{match:a=>/\.dmg$/i.test(a.name)&&/x86_64|x64|intel/i.test(a.name),label:'Baixar para Mac Intel ↓'},
-   arm:{match:a=>/\.dmg$/i.test(a.name)&&/arm64|apple.?silicon|aarch64/i.test(a.name),label:'Baixar para Apple Silicon ↓'}
-  };
-  for(const [key,spec] of Object.entries(specs)){
-   const matches=assets.filter(spec.match);
-   if(matches.length!==1)continue;
-   const asset=matches[0], link=document.querySelector('[data-download="'+key+'"]');
-   link.href=asset.browser_download_url;link.textContent=spec.label;
-   link.classList.remove('ghost');link.classList.add('primary');
-   const size=Number.isFinite(asset.size)?' · '+(asset.size/1048576).toFixed(0)+' MB':'';
-   document.querySelector('[data-status="'+key+'"]').textContent=asset.name+size;
-  }
- }catch(e){/* GitHub Release links remain usable if the API is unavailable. */}
-})();
+document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{
+  const command=document.getElementById(button.dataset.copy).textContent;
+  const status=button.closest('article').querySelector('.copy-status');
+  try{await navigator.clipboard.writeText(command);button.textContent='Copiado';status.textContent='Comando copiado.'}
+  catch(e){status.textContent='Selecione o comando e copie manualmente.'}
+}));
